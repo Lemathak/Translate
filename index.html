@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Сертификат заводских испытаний</title>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style id="project-styles">
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    background: #d0d0d0;
+    font-family: "SimSun", "Songti SC", "Courier New", monospace;
+    padding: 16px;
+  }
+  .btn-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .btn {
+    padding: 10px 24px; font-size: 14px; font-weight: bold; border: none;
+    border-radius: 6px; cursor: pointer; color: #fff; font-family: Arial, sans-serif;
+  }
+  .btn-pdf { background: #c0392b; }
+  .btn-png { background: #2980b9; }
+  .btn-html { background: #202020; }
+  .btn-source { background: #555; padding: 8px 16px; }
+  .btn:hover:not(:disabled) { opacity: .85; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn:focus-visible, select:focus-visible { outline: 3px solid #1455a0; outline-offset: 3px; }
+  .source-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font: 13px/1.5 Arial, sans-serif; }
+  .source-bar select { padding: 7px 10px; color: #111; background: #fff; border: 1px solid #999; border-radius: 4px; }
+  .help, .status { font: 13px/1.5 Arial, sans-serif; }
+  .help { color: #444; margin: 8px 0 3px; max-width: 1100px; }
+  .status { min-height: 24px; margin-bottom: 10px; color: #333; }
+  .status[data-kind="error"] { color: #8e241b; }
+  .status[data-kind="success"] { color: #145a32; }
+  .document-viewport { width: 100%; overflow: auto; padding-bottom: 8px; }
+  .seal-placeholder { display: flex; align-items: center; justify-content: center; width: 100%; height: 170px; padding: 12px; color: #777; text-align: center; font: 12px/1.5 Arial, sans-serif; }
+  .seal-image { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; margin: auto; }
+
+  #cert {
+    position: relative;
+    width: 1422px;
+    height: 923px;
+    background: #fff;
+    padding: 123px 36px 0 40px;
+    color: #000;
+    font-family: "SimSun", "Songti SC", "Courier New", monospace;
+    font-size: 10.5px;
+  }
+
+  /* header */
+  .logo { position: absolute; left: 55px; top: 12px; width: 108px; height: 112px; }
+  .h-company { position: absolute; left: 340px; width: 440px; top: 48px; text-align: center; font-size: 10.5px; }
+  .h-title { position: absolute; left: 340px; width: 440px; top: 89px; text-align: center; font-size: 10.5px; line-height: 15px; }
+  .h-addr { position: absolute; left: 962px; width: 430px; top: 38px; font-size: 10px; line-height: 14px; }
+  .h-tel { position: absolute; left: 962px; top: 79px; font-size: 10px; }
+
+  /* table */
+  table.main {
+    width: 1346px;
+    border-collapse: collapse;
+    table-layout: fixed;
+    border: 2px solid #000;
+  }
+  table.main td {
+    border: 1px solid #000;
+    padding: 0 2px;
+    text-align: center;
+    vertical-align: middle;
+    font-size: 10.5px;
+    line-height: 1.25;
+    overflow: hidden;
+  }
+  table.main tr.r-top td { height: 38px; }
+  table.main tr.r-top2 td { height: 36px; }
+  table.main tr.r-h1 td { height: 37px; }
+  table.main tr.r-h2 td { height: 78px; }
+  table.main tr.r-d td { height: 25.8px; font-size: 10px; }
+  table.main tr.r-tot td { height: 25px; }
+  .small { font-size: 9.5px !important; }
+  .left { text-align: left !important; padding-left: 2px !important; }
+  .notes { text-align: left !important; vertical-align: top !important; padding: 8px 6px 0 2px !important; font-size: 10.5px !important; line-height: 16.5px !important; height: 170px; }
+  .seal-cell { padding: 0 !important; }
+  .seal-cell .seal-image { max-width: 170px; max-height: 170px; }
+
+  .btn-tab { background: #555; }
+  .btn-tab.active { background: #111; outline: 2px solid #fff; }
+  .sep { width: 24px; }
+
+  /* ===== Certificate 3 (Vietnam) ===== */
+  #cert3 {
+    position: relative;
+    width: 1393px;
+    height: 690px;
+    background: #fff;
+    padding: 82px 0 0 40px;
+    color: #000;
+    font-family: "SimSun", "Songti SC", "Courier New", monospace;
+    font-size: 10px;
+  }
+  #cert3 .logo3 { position: absolute; left: 45px; top: 0; width: 110px; height: 72px; }
+  #cert3 .t3-company { position: absolute; left: 292px; width: 600px; top: 12px; text-align: center; font-size: 14px; letter-spacing: 0; }
+  #cert3 .t3-title { position: absolute; left: 330px; width: 470px; top: 60px; text-align: center; font-size: 12px; }
+  #cert3 .t3-addr { position: absolute; left: 935px; width: 430px; top: 26px; font-size: 9px; line-height: 12px; }
+  #cert3 table { width: 1312px; border-collapse: collapse; table-layout: fixed; border: 1.5px solid #000; }
+  #cert3 td {
+    border: 1px solid #000; padding: 0 2px; text-align: center; vertical-align: middle;
+    font-size: 10px; line-height: 1.2; overflow: hidden;
+  }
+  #cert3 tr.a td { height: 33px; }
+  #cert3 tr.b td { height: 28px; }
+  #cert3 tr.c td { height: 25px; font-size: 9px; font-weight: bold; }
+  #cert3 tr.d td { height: 57px; font-size: 9px; font-weight: bold; }
+  #cert3 tr.e td { height: 31.2px; font-size: 10px; }
+  #cert3 tr.e td.bd { font-weight: bold; }
+  #cert3 td.coil { font-size: 9.5px; line-height: 1.05; text-align: left; padding-left: 3px; }
+  #cert3 td.nt { text-align: left; padding-left: 3px; font-size: 10px; line-height: 14px; height: 142px; }
+  #cert3 .seal3 { position: absolute; left: 1163px; top: 492px; width: 184px; height: 184px; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+  #cert3 .sm { font-size: 8px; font-weight: bold; line-height: 1.5; }
+</style>
+</head>
+<body data-active="cert3">
+
+<div class="btn-bar">
+  <button type="button" class="btn btn-tab" id="tab-cert" aria-pressed="false" aria-controls="cert" onclick="showDoc('cert')">Сертификат (Китай)</button>
+  <button type="button" class="btn btn-tab active" id="tab-cert3" aria-pressed="true" aria-controls="cert3" onclick="showDoc('cert3')">Сертификат (Вьетнам)</button>
+  <button type="button" class="btn btn-html" onclick="saveHTML()">Скачать HTML</button>
+  <button type="button" class="btn btn-pdf" id="download-pdf" disabled onclick="savePDF()">Скачать PDF</button>
+  <button type="button" class="btn btn-png" id="download-png" disabled onclick="savePNG()">Скачать PNG</button>
+</div>
+<div class="source-bar">
+  <label for="source-mode">Оригинал для открытого сертификата:</label>
+  <select id="source-mode">
+    <option value="document">Скан сертификата целиком</option>
+    <option value="seal">Только фрагмент с печатью</option>
+  </select>
+  <button type="button" class="btn btn-source" onclick="document.getElementById('source-file').click()">Загрузить JPG / PNG</button>
+  <input id="source-file" type="file" accept="image/png,image/jpeg,.jpg,.jpeg,.png" hidden>
+</div>
+<p class="help">Перерисованные печати удалены. Загрузите исходное изображение, проверьте печать и нажмите «Скачать HTML»: изображение будет встроено в один файл. Обработка локальная; для экспорта PDF и PNG нужен интернет.</p>
+<p id="status" class="status" role="status" aria-live="polite">Оригинальная печать пока не загружена.</p>
+<noscript><p class="help">Для отображения строк таблиц, загрузки оригинала и сохранения файлов включите JavaScript.</p></noscript>
+
+<main class="document-viewport" id="document-viewport" aria-label="Предпросмотр сертификата">
+<div id="cert" style="display:none">
+
+  <!-- LOGO -->
+  <svg class="logo" viewBox="0 0 108 112" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="50,0 56,0 58,58 44,92 4,88 24,54 38,22" fill="#1f3f95"/>
+    <polygon points="58,0 64,0 70,22 84,54 104,88 64,92 50,58" fill="#2a4fb0"/>
+    <polygon points="54,30 62,62 54,80 46,62" fill="#fff"/>
+    <polygon points="54,38 58,62 54,72 50,62" fill="#1f3f95"/>
+    <text x="54" y="108" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="26" fill="#1d4fb0" stroke="#fff" stroke-width="2" paint-order="stroke">YJGF</text>
+  </svg>
+
+  <div class="h-company">ГУАНДУН ЮНЦЗИНЬ МЕТАЛЛУРГИЧЕСКИЕ ТЕХНОЛОГИИ КО., ЛТД</div>
+  <div class="h-title">СЕРТИФИКАТ ЗАВОДСКИХ ИСПЫТАНИЙ<br>(EN10204 3.1)</div>
+  <div class="h-addr">Адрес: №9, дорога Хайган Саньхэн, Промышленный парк порта, Высокотехнологичная зона Яньцзян, провинция Гуандун, Китай</div>
+  <div class="h-tel">Телефон: 0662-8891399</div>
+
+  <table class="main">
+    <colgroup>
+      <col style="width:51px"><col style="width:63px"><col style="width:149px"><col style="width:107px"><col style="width:108px"><col style="width:65px">
+      <col style="width:54px"><col style="width:54px"><col style="width:54px"><col style="width:54px"><col style="width:54px"><col style="width:54px"><col style="width:54px"><col style="width:54px">
+      <col style="width:64px"><col style="width:65px"><col style="width:65px">
+      <col style="width:56px"><col style="width:121px">
+    </colgroup>
+
+    <tr class="r-top">
+      <td colspan="6" class="left">Название продукта: ХОЛОДНОКАТАНЫЕ РУЛОНЫ ИЗ НЕРЖАВЕЮЩЕЙ СТАЛИ</td>
+      <td colspan="3">Заказчик</td>
+      <td colspan="5">PARENT MONT</td>
+      <td colspan="2">№ сертификата</td>
+      <td colspan="3">SS25/CCN0604-PM</td>
+    </tr>
+    <tr class="r-top2">
+      <td>Тип</td>
+      <td colspan="3">304</td>
+      <td colspan="2">Спецификация</td>
+      <td colspan="8">ASTM A240</td>
+      <td colspan="2">Дата сертификата</td>
+      <td colspan="3">2025/12/8</td>
+    </tr>
+
+    <tr class="r-h1">
+      <td rowspan="2">№</td>
+      <td rowspan="2">Тип/<br>Поверхн.</td>
+      <td rowspan="2">№ рулона</td>
+      <td rowspan="2">Номер плавки</td>
+      <td rowspan="2">Размер (мм)</td>
+      <td rowspan="2">Вес<br>(кг)</td>
+      <td colspan="8">Химический состав %</td>
+      <td colspan="3">Растяжение</td>
+      <td rowspan="2" class="small">Твёрдость<br>(HV)<br>-</td>
+      <td rowspan="2">Состояние</td>
+    </tr>
+    <tr class="r-h2">
+      <td>C</td><td>Si</td><td>Mn</td><td>P</td><td>S</td><td>Ni</td><td>Cr</td><td>N</td>
+      <td class="small">Пр. прочн.<br>(Н/мм2)</td>
+      <td class="small">Пр. текуч.<br>(Н/мм2)</td>
+      <td class="small">Удлин.(%)</td>
+    </tr>
+
+    <tbody id="rows"></tbody>
+
+    <tr class="r-tot">
+      <td colspan="5">Итого</td>
+      <td>100988</td>
+      <td colspan="13"></td>
+    </tr>
+
+    <tr>
+      <td colspan="2" style="height:170px;">Примечания</td>
+      <td colspan="14" class="notes">
+        1. Исходная расчётная длина образца при испытании на растяжение: 50 мм.<br>
+        2. Настоящим подтверждаем, что продукция, указанная в данной таблице, изготовлена, отобрана и испытана в соответствии со стандартами и соответствует требованиям контракта.<br>
+        3. Настоящий сертификат действителен при наличии печати отдела управления качеством или официальной печати уполномоченного отдела продаж, копия недействительна.<br>
+        4. Сертификат одобрения производителя материалов: AD 2000 W2/W10, PED 4.3 (2014/68/EU) №: HPiVS-iP1001-186-Q-01-00.<br>
+        5. Настоящим удостоверяется, что процесс холодной прокатки вышеуказанной продукции завершён в Китае.
+      </td>
+      <td colspan="3" class="seal-cell">
+        <img id="seal-cert" class="seal-image" alt="Печать из исходного изображения китайского сертификата" hidden>
+        <span id="seal-placeholder-cert" class="seal-placeholder" data-html2canvas-ignore>Загрузите оригинальную печать</span>
+      </td>
+    </tr>
+  </table>
+</div>
+
+<script>
+  const data = [
+    ['2','GD250817602054-001','Y250618D10C-1','2.00*1500*C','6806',['0.060','0.340','1.020','0.026','0.002','8.050','18.200','0.055'],['673','298','58','170']],
+    ['2','GD250817602054-002','Y250618D10C-1','2.00*1500*C','6711',['0.060','0.340','1.020','0.026','0.002','8.050','18.200','0.055'],['673','298','58','170']],
+    ['2','GD250817602054-003','Y250618D10C-1','2.00*1500*C','6703',['0.060','0.340','1.020','0.026','0.002','8.050','18.200','0.055'],['673','298','58','170']],
+    ['2','GD250817602047-001','Y250618D08C-3','2.00*1500*C','6757',['0.049','0.440','1.030','0.033','0.003','8.040','18.170','0.053'],['683','297','58','170']],
+    ['2','GD250817602048-001','Y250625D01C-4','2.00*1500*C','6775',['0.044','0.340','1.050','0.029','0.002','8.020','18.250','0.050'],['670','292','58','168']],
+    ['2','GD250817602052-001','Y250618C17C-7','2.00*1500*C','6746',['0.048','0.330','1.110','0.024','0.003','8.040','18.210','0.055'],['670','297','60','175']],
+    ['2','GD250817602049-001','Y250618C16C-5','2.00*1500*C','6828',['0.049','0.320','1.010','0.025','0.002','8.050','18.190','0.055'],['661','292','58','170']],
+    ['2','GD250817602049-002','Y250618C16C-5','2.00*1500*C','6697',['0.049','0.320','1.010','0.025','0.002','8.050','18.190','0.055'],['661','292','58','170']],
+    ['2','GD250817602049-003','Y250618C16C-5','2.00*1500*C','6538',['0.049','0.320','1.010','0.025','0.002','8.050','18.190','0.055'],['661','292','58','170']],
+    ['2','GD250817602061-002','Y250619D04C-5','2.00*1500*C','6943',['0.050','0.420','1.120','0.029','0.003','8.030','18.180','0.053'],['671','297','58','173']],
+    ['2','GD250817602061-001','Y250619D04C-5','2.00*1500*C','6732',['0.050','0.420','1.120','0.029','0.003','8.030','18.180','0.053'],['671','297','58','173']],
+    ['2','GD250817602061-003','Y250619D04C-5','2.00*1500*C','6537',['0.050','0.420','1.120','0.029','0.003','8.030','18.180','0.053'],['671','297','58','173']],
+    ['3','GD250717604394-002','Y250625C05C-1','3.00*1500*C','6733',['0.049','0.370','1.110','0.030','0.002','8.050','18.250','0.052'],['655','291','58','181']],
+    ['3','GD250717604394-001','Y250625C05C-1','3.00*1500*C','6741',['0.049','0.370','1.110','0.030','0.002','8.050','18.250','0.052'],['655','291','58','181']],
+    ['3','GD250717604394-003','Y250625C05C-1','3.00*1500*C','6741',['0.049','0.370','1.110','0.030','0.002','8.050','18.250','0.052'],['655','291','58','181']]
+  ];
+  const tb = document.getElementById('rows');
+  tb.replaceChildren();
+  data.forEach(r => {
+    const tr = document.createElement('tr');
+    tr.className = 'r-d';
+    const cells = [r[0], '304', r[1], r[2], r[3], r[4], ...r[5], ...r[6], 'растворный отжиг'];
+    tr.innerHTML = cells.map(c => '<td>' + c + '</td>').join('');
+    tb.appendChild(tr);
+  });
+</script>
+<!-- ================= CERTIFICATE 3 (VIETNAM) ================= -->
+<div id="cert3">
+
+  <svg class="logo3" viewBox="0 0 110 72" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="38,0 50,0 54,34 46,46 32,58 8,48 28,26" fill="#222"/>
+    <polygon points="62,0 72,0 82,26 102,48 78,58 64,46 56,34" fill="#444"/>
+    <polygon points="55,24 61,44 55,52 49,44" fill="#fff"/>
+    <text x="55" y="70" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="15" letter-spacing="3" fill="#111">YJGF</text>
+  </svg>
+
+  <div class="t3-company">ЮНЦЗИНЬ МЕТАЛЛ ТЕХНОЛОДЖИ (ВЬЕТНАМ) КО., ЛТД.</div>
+  <div class="t3-title">СЕРТИФИКАТ ЗАВОДСКИХ ИСПЫТАНИЙ</div>
+  <div class="t3-addr">Адрес: Участки 132A, 133A, 135, 136A, Промышленный парк Лонгзянг, коммуна Тан Фуок 3, провинция Донгтхап, Вьетнам<br>Телефон: +84 273 3892999 (VN)</div>
+
+  <table>
+    <colgroup>
+      <col style="width:36px"><col style="width:50px"><col style="width:125px"><col style="width:104px"><col style="width:103px"><col style="width:70px">
+      <col style="width:57px"><col style="width:58px"><col style="width:58px"><col style="width:58px"><col style="width:57px"><col style="width:58px"><col style="width:58px"><col style="width:58px"><col style="width:56px">
+      <col style="width:65px"><col style="width:64px"><col style="width:48px">
+      <col style="width:57px"><col style="width:72px">
+    </colgroup>
+    <tr class="a">
+      <td colspan="5" style="font-weight:bold;">Название продукта: ХОЛОДНОКАТАНЫЙ РУЛОН ИЗ НЕРЖАВЕЮЩЕЙ СТАЛИ</td>
+      <td>Заказчик</td>
+      <td colspan="9" style="font-weight:bold;">АО «МЕТАЛЛСЕРВИС»</td>
+      <td colspan="2">№ сертификата</td>
+      <td colspan="3">VNMC-260706-1</td>
+    </tr>
+    <tr class="b">
+      <td colspan="2" style="font-weight:bold;">Тип</td>
+      <td colspan="2" style="font-weight:bold;">304</td>
+      <td colspan="2">Спецификация</td>
+      <td colspan="5" style="font-weight:bold;">ASTM A240/A240M</td>
+      <td colspan="3" style="font-weight:bold;">ОТДЕЛКА ПОВЕРХНОСТИ</td>
+      <td colspan="2" style="font-weight:bold;">2B</td>
+      <td colspan="2">Дата выдачи</td>
+      <td colspan="2">2026-09-15</td>
+    </tr>
+    <tr class="c">
+      <td rowspan="2">№</td>
+      <td rowspan="2">Марка</td>
+      <td rowspan="2">№ рулона</td>
+      <td rowspan="2">Номер плавки</td>
+      <td rowspan="2">Размер (мм)</td>
+      <td rowspan="2">Вес<br>(кг)</td>
+      <td colspan="9">Химический состав %</td>
+      <td colspan="3">Растяжение</td>
+      <td rowspan="2">Твёрдость<br>(HV)</td>
+      <td rowspan="2">Состояние</td>
+    </tr>
+    <tr class="d">
+      <td>C</td><td>Si</td><td>Mn</td><td>P</td><td>S</td><td>Cr</td><td>Ni</td><td>N</td><td>Mo</td>
+      <td>Пр. прочн.<br><span class="sm">(Н/мм2)</span><br><span class="sm">≥515</span></td>
+      <td>Пр. текуч.<br><span class="sm">(Н/мм2)</span><br><span class="sm">≥205</span></td>
+      <td>Удлин.<br><span class="sm">(%)</span><br><span class="sm">≥40</span></td>
+    </tr>
+    <tbody id="rows3"></tbody>
+    <tr>
+      <td colspan="2" class="nt" style="text-align:center;">Примечания</td>
+      <td colspan="18" class="nt">
+        *Испытание на растяжение: по стандарту ASTM A240 / A480 &nbsp;&nbsp;&nbsp;*Испытание на растяжение: используется стандарт ASTM A240 / A480<br>
+        *Испытание на твёрдость: по стандарту ASTM A240 / A480 &nbsp;&nbsp;&nbsp;*Испытание на твёрдость: используется стандарт ASTM A240 / A480
+      </td>
+    </tr>
+  </table>
+
+  <div class="seal3">
+    <img id="seal-cert3" class="seal-image" alt="Печать из исходного изображения вьетнамского сертификата" hidden>
+    <span id="seal-placeholder-cert3" class="seal-placeholder" data-html2canvas-ignore>Загрузите оригинальную печать</span>
+  </div>
+</div>
+</main>
+
+<script>
+  // ---- Certificate 3 data ----
+  (function () {
+    const rows = [
+      ['36','VN260701100223-001-','08','Y260606J04C-4','2,120',['0.045','0.340','1.140','0.027','0.0040','18.200','8.020','0.059'],['665','281','58','174']],
+      ['37','VN260701100225-001-','01','Y260606F11A-3','579',['0.047','0.340','1.050','0.026','0.0040','18.190','8.020','0.054'],['669','283','58','173']],
+      ['38','VN260701100225-001-','02','Y260606F11A-3','2,741',['0.047','0.340','1.050','0.028','0.0040','18.190','8.020','0.054'],['669','283','58','173']],
+      ['39','VN260701100225-001-','03','Y260606F11A-3','2,741',['0.047','0.340','1.050','0.026','0.0040','18.190','8.020','0.054'],['669','283','58','173']],
+      ['40','VN260701100225-001-','04','Y260606F11A-3','2,741',['0.047','0.340','1.050','0.026','0.0040','18.190','8.020','0.054'],['669','283','58','173']],
+      ['41','VN260701100225-001-','05','Y260606F11A-3','2,740',['0.047','0.340','1.050','0.026','0.0040','18.190','8.020','0.054'],['669','283','58','173']],
+      ['42','VN260701100225-001-','06','Y260606F11A-3','2,738',['0.047','0.340','1.050','0.026','0.0040','18.190','8.020','0.054'],['669','283','58','173']],
+      ['43','VN260701100225-001-','07','Y260606F11A-3','2,788',['0.047','0.340','1.050','0.026','0.0040','18.190','8.020','0.054'],['669','283','58','173']],
+      ['44','VN260701100225-001-','08','Y260606F11A-3','2,940',['0.047','0.340','1.050','0.026','0.0040','18.190','8.020','0.054'],['669','283','58','173']]
+    ];
+    const tb = document.getElementById('rows3');
+    tb.replaceChildren();
+    rows.forEach(r => {
+      const tr = document.createElement('tr');
+      tr.className = 'e';
+      tr.innerHTML =
+        '<td>' + r[0] + '</td><td>304</td>' +
+        '<td class="coil">' + r[1] + '<br>' + r[2] + '</td>' +
+        '<td class="bd">' + r[3] + '</td>' +
+        '<td class="bd">2.0*1250*2500</td>' +
+        '<td>' + r[4] + '</td>' +
+        r[5].map(v => '<td>' + v + '</td>').join('') +
+        '<td>–</td>' +
+        r[6].slice(0, 3).map(v => '<td class="bd">' + v + '</td>').join('') +
+        '<td class="bd">' + r[6][3] + '</td>' +
+        '<td style="font-size:9px;">Отжиг</td>';
+      tb.appendChild(tr);
+    });
+  })();
+
+  const certificates = {
+    cert: {
+      name: 'Китай', filename: 'certificate_china_ru',
+      reference: [1426, 924], crop: [1179, 730, 170, 163]
+    },
+    cert3: {
+      name: 'Вьетнам', filename: 'certificate_vietnam_ru',
+      reference: [1402, 699], crop: [1161, 487, 193, 192]
+    }
+  };
+  let activeId = Object.hasOwn(certificates, document.body.dataset.active)
+    ? document.body.dataset.active : 'cert3';
+  let busy = false;
+  let unsavedImage = false;
+
+  function setStatus(message, kind = 'info') {
+    const status = document.getElementById('status');
+    status.textContent = message;
+    status.dataset.kind = kind;
+  }
+
+  function hasSeal(id) {
+    const src = document.getElementById('seal-' + id).getAttribute('src') || '';
+    return /^data:image\/(?:png|jpeg);base64,/.test(src);
+  }
+
+  function refreshControls() {
+    document.querySelectorAll('.btn-bar button, .source-bar button, .source-bar select, .source-bar input')
+      .forEach(control => { control.disabled = busy; });
+    ['download-pdf', 'download-png'].forEach(id => {
+      document.getElementById(id).disabled = busy || !hasSeal(activeId);
+    });
+    Object.keys(certificates).forEach(id => {
+      document.getElementById('seal-' + id).hidden = !hasSeal(id);
+      document.getElementById('seal-placeholder-' + id).hidden = hasSeal(id);
+    });
+    document.getElementById('document-viewport').setAttribute('aria-busy', String(busy));
+  }
+
+  function setBusy(value) {
+    busy = value;
+    refreshControls();
+  }
+
+  function showDoc(id) {
+    if (busy || !Object.hasOwn(certificates, id)) return;
+    activeId = id;
+    document.body.dataset.active = id;
+    Object.keys(certificates).forEach(key => {
+      document.getElementById(key).style.display = key === id ? 'block' : 'none';
+      const tab = document.getElementById('tab-' + key);
+      tab.classList.toggle('active', key === id);
+      tab.setAttribute('aria-pressed', String(key === id));
+    });
+    refreshControls();
+    setStatus(hasSeal(id)
+      ? 'Печать встроена как изображение. Кнопка «Скачать HTML» сохраняет обе вкладки в одном файле.'
+      : 'Сертификат (' + certificates[id].name + '): нужен оригинал печати. PDF и PNG доступны после его загрузки.');
+  }
+
+  function loadImage(src) {
+    return new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error('Не удалось прочитать изображение. Выберите исправный JPG или PNG.'));
+      image.src = src;
+    });
+  }
+
+  async function readOriginal(file) {
+    if (file.size > 25 * 1024 * 1024) {
+      throw new Error('Изображение слишком большое. Максимальный размер файла: 25 МБ.');
+    }
+    const header = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+    const pngHeader = [137, 80, 78, 71, 13, 10, 26, 10];
+    const isPNG = pngHeader.every((byte, index) => header[index] === byte);
+    const isJPEG = header[0] === 255 && header[1] === 216 && header[2] === 255;
+    if (!isPNG && !isJPEG) {
+      throw new Error('Загрузите исходное изображение в формате JPG, JPEG или PNG.');
+    }
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error('Не удалось прочитать выбранный файл.'));
+      reader.readAsDataURL(new Blob([file], { type: isPNG ? 'image/png' : 'image/jpeg' }));
+    });
+  }
+
+  function cropOriginalSeal(image, id) {
+    const config = certificates[id];
+    const [refWidth, refHeight] = config.reference;
+    const aspect = image.naturalWidth / image.naturalHeight;
+    if (Math.abs(aspect / (refWidth / refHeight) - 1) > 0.025) {
+      throw new Error('Пропорции скана отличаются от исходного документа. Выберите «Только фрагмент с печатью» и загрузите фрагмент оригинала.');
+    }
+    const [left, top, width, height] = config.crop;
+    const x = Math.round(left * image.naturalWidth / refWidth);
+    const y = Math.round(top * image.naturalHeight / refHeight);
+    const w = Math.min(image.naturalWidth - x, Math.round(width * image.naturalWidth / refWidth));
+    const h = Math.min(image.naturalHeight - y, Math.round(height * image.naturalHeight / refHeight));
+    if (w < 1 || h < 1) throw new Error('Не удалось выделить фрагмент печати.');
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Браузер не поддерживает обработку изображения.');
+    // Copy at native resolution: no retouching, translation, filters or JPEG recompression.
+    context.imageSmoothingEnabled = false;
+    context.drawImage(image, x, y, w, h, 0, 0, w, h);
+    return canvas.toDataURL('image/png');
+  }
+
+  async function importOriginal(event) {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file || busy) return;
+    const id = activeId;
+    const mode = document.getElementById('source-mode').value;
+    setBusy(true);
+    setStatus('Чтение оригинального изображения...');
+    try {
+      const original = await readOriginal(file);
+      const image = await loadImage(original);
+      if (image.naturalWidth * image.naturalHeight > 50000000) {
+        throw new Error('Слишком большое разрешение. Загрузите только фрагмент с печатью.');
+      }
+      const embedded = mode === 'document' ? cropOriginalSeal(image, id) : original;
+      await loadImage(embedded);
+      document.getElementById('seal-' + id).src = embedded;
+      unsavedImage = true;
+      setStatus('Печать взята из оригинала без перерисовки. Проверьте, что она видна целиком, затем нажмите «Скачать HTML».', 'success');
+    } catch (error) {
+      setStatus(error.message || 'Не удалось загрузить оригинал.', 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.hidden = true;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
+  function saveHTML() {
+    if (busy) return;
+    try {
+      // Embedded data URLs survive serialization; row rendering is idempotent on reopening.
+      const snapshot = document.documentElement.cloneNode(true);
+      snapshot.querySelectorAll('head style:not(#project-styles), .html2canvas-container')
+        .forEach(node => node.remove());
+      snapshot.querySelector('#source-file').removeAttribute('value');
+      snapshot.querySelector('#status').textContent = '';
+      const mode = document.getElementById('source-mode').value;
+      snapshot.querySelectorAll('#source-mode option').forEach(option => {
+        option.toggleAttribute('selected', option.value === mode);
+      });
+      const html = '<!DOCTYPE html>\n' + snapshot.outerHTML;
+      downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), 'certificates_ru.html');
+      unsavedImage = false;
+      const missing = Object.keys(certificates).filter(id => !hasSeal(id)).map(id => certificates[id].name);
+      setStatus(missing.length
+        ? 'HTML подготовлен к скачиванию. Оригинальная печать пока отсутствует: ' + missing.join(', ') + '.'
+        : 'HTML с обеими оригинальными печатями подготовлен к скачиванию.', missing.length ? 'info' : 'success');
+    } catch (error) {
+      setStatus('Не удалось подготовить HTML: ' + error.message, 'error');
+    }
+  }
+
+  async function renderCertificate(id) {
+    if (typeof window.html2canvas !== 'function') {
+      throw new Error('Библиотека экспорта не загрузилась. Подключитесь к интернету и откройте сохранённый HTML заново.');
+    }
+    if (!hasSeal(id)) throw new Error('Сначала загрузите оригинальную печать.');
+    if (document.fonts) await document.fonts.ready;
+    const seal = document.getElementById('seal-' + id);
+    await loadImage(seal.src);
+    if (seal.decode) await seal.decode();
+    const page = document.getElementById(id);
+    return window.html2canvas(page, {
+      scale: 2,
+      useCORS: true,
+      backgroundColor: '#ffffff',
+      logging: false,
+      width: page.offsetWidth,
+      height: page.offsetHeight,
+      windowWidth: Math.max(1600, page.offsetWidth + 32),
+      scrollX: 0,
+      scrollY: 0,
+      onclone: clone => {
+        const viewport = clone.getElementById('document-viewport');
+        viewport.style.overflow = 'visible';
+        viewport.scrollLeft = 0;
+        viewport.scrollTop = 0;
+      }
+    });
+  }
+
+  async function exportDocument(format) {
+    if (busy) return;
+    if (!hasSeal(activeId)) {
+      setStatus('Сначала загрузите оригинальную печать для открытого сертификата.', 'error');
+      return;
+    }
+    const id = activeId;
+    setBusy(true);
+    setStatus('Подготовка ' + format.toUpperCase() + '...');
+    try {
+      if (format === 'pdf' && (!window.jspdf || !window.jspdf.jsPDF)) {
+        throw new Error('Библиотека PDF не загрузилась. Подключитесь к интернету и откройте сохранённый HTML заново.');
+      }
+      const canvas = await renderCertificate(id);
+      if (format === 'png') {
+        const blob = await new Promise((resolve, reject) => {
+          canvas.toBlob(result => result ? resolve(result) : reject(new Error('Не удалось создать PNG.')), 'image/png');
+        });
+        downloadBlob(blob, certificates[id].filename + '.png');
+      } else {
+        const pdf = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
+        const W = pdf.internal.pageSize.getWidth();
+        const H = pdf.internal.pageSize.getHeight();
+        const ratio = Math.min(W / canvas.width, H / canvas.height);
+        const w = canvas.width * ratio;
+        const h = canvas.height * ratio;
+        pdf.addImage(canvas, 'PNG', (W - w) / 2, (H - h) / 2, w, h, undefined, 'FAST');
+        pdf.save(certificates[id].filename + '.pdf');
+      }
+      setStatus(format.toUpperCase() + ' подготовлен к скачиванию.', 'success');
+    } catch (error) {
+      setStatus(error.message || 'Не удалось сохранить документ.', 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function savePNG() { return exportDocument('png'); }
+  function savePDF() { return exportDocument('pdf'); }
+
+  document.getElementById('source-file').addEventListener('change', importOriginal);
+  window.addEventListener('beforeunload', event => {
+    if (!unsavedImage) return;
+    event.preventDefault();
+    event.returnValue = '';
+  });
+  showDoc(activeId);
+</script>
+</body>
+</html>
